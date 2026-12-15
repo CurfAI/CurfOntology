@@ -1,0 +1,13 @@
+id: request_count
+label: { en: Number of requests, th: จำนวนคำขอ }
+definition:
+  en: How many budget requests agencies submitted for fiscal year 2569.
+  th: จำนวนคำของบประมาณที่หน่วยงานยื่น ปีงบประมาณ 2569
+aliases:
+  en: [request count, number of projects]
+  th: [จำนวนโครงการ]
+unit: count
+sql: SELECT COUNT(*) AS value FROM budget_requests
+tables: [budget_requests]
+scope: { en: FY2569, th: ปีงบประมาณ 2569 }
+status: published

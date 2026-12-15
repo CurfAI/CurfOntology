@@ -1,0 +1,41 @@
+{
+  "name": "@curf/ontology-cli",
+  "version": "0.1.0",
+  "description": "curf-ontology: draft an ontology from your database with any OpenAI-compatible model, check every draft against the data with read-only queries, keep it as YAML in git, and serve it to agents over MCP.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "bin": {
+    "curf-ontology": "./dist/index.js"
+  },
+  "main": "./dist/lib.js",
+  "types": "./dist/lib.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/lib.d.ts",
+      "import": "./dist/lib.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/CurfAI/CurfOntology.git",
+    "directory": "packages/cli"
+  },
+  "keywords": ["ontology", "semantic-layer", "mcp", "text-to-sql", "data-dictionary", "postgres", "sqlite", "thai"],
+  "dependencies": {
+    "@curf/ontology": "0.1.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "pg": "^8.20.0",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
+  },
+  "optionalDependencies": {
+    "better-sqlite3": "^12.11.1"
+  }
+}

@@ -1,0 +1,6 @@
+id: province
+label: { en: Province, th: จังหวัด }
+table: provinces
+key: [province_code]
+labelColumn: name_en
+status: published

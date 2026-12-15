@@ -1,0 +1,177 @@
+{
+  "$id": "https://raw.githubusercontent.com/CurfAI/CurfOntology/main/spec/schema/relations.json",
+  "title": "curf-ontology/1 relations",
+  "description": "relations.yaml: how tables join",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "relations": {
+      "default": [],
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          },
+          "from": {
+            "type": "object",
+            "properties": {
+              "table": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "columns": {
+                "minItems": 1,
+                "maxItems": 8,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              }
+            },
+            "required": [
+              "table",
+              "columns"
+            ],
+            "additionalProperties": false
+          },
+          "to": {
+            "type": "object",
+            "properties": {
+              "table": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "columns": {
+                "minItems": 1,
+                "maxItems": 8,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              }
+            },
+            "required": [
+              "table",
+              "columns"
+            ],
+            "additionalProperties": false
+          },
+          "cardinality": {
+            "default": "many_to_one",
+            "type": "string",
+            "enum": [
+              "many_to_one",
+              "one_to_one",
+              "one_to_many"
+            ]
+          },
+          "label": {
+            "$ref": "#/$defs/Text"
+          },
+          "evidence": {
+            "type": "object",
+            "properties": {
+              "checkedAt": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "rowsChecked": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "matchRate": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "fromUnique": {
+                "type": "boolean"
+              },
+              "toUnique": {
+                "type": "boolean"
+              },
+              "sampled": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "checkedAt",
+              "rowsChecked",
+              "matchRate",
+              "fromUnique",
+              "toUnique"
+            ],
+            "additionalProperties": false
+          },
+          "status": {
+            "default": "draft",
+            "type": "string",
+            "enum": [
+              "draft",
+              "published",
+              "deprecated"
+            ]
+          },
+          "source": {
+            "default": "defined",
+            "type": "string",
+            "enum": [
+              "defined",
+              "suggested",
+              "imported"
+            ]
+          },
+          "extensions": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_.-]{0,63}$"
+            },
+            "additionalProperties": {}
+          }
+        },
+        "required": [
+          "from",
+          "to"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "Text": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          }
+        }
+      ],
+      "description": "Text in one language, or a map of language tag to text: { en: Budget, th: งบประมาณ }"
+    }
+  }
+}

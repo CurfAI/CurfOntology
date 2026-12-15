@@ -1,0 +1,21 @@
+relations:
+  - from: { table: budget_requests, columns: [agency_code] }
+    to: { table: agencies, columns: [agency_code] }
+    cardinality: many_to_one
+    label: { en: submitted by, th: ยื่นโดย }
+    status: published
+  - from: { table: budget_requests_fy2568, columns: [agency_code] }
+    to: { table: agencies, columns: [agency_code] }
+    cardinality: many_to_one
+    label: { en: submitted by, th: ยื่นโดย }
+    status: published
+  - from: { table: agencies, columns: [province_code] }
+    to: { table: provinces, columns: [province_code] }
+    cardinality: many_to_one
+    label: { en: located in, th: ตั้งอยู่ที่ }
+    status: published
+  - from: { table: disbursements, columns: [request_id] }
+    to: { table: budget_requests, columns: [request_id] }
+    cardinality: many_to_one
+    label: { en: paid against, th: เบิกจ่ายตาม }
+    status: published

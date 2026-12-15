@@ -1,0 +1,288 @@
+#!/usr/bin/env node
+/**
+ * curf-ontology: draft, check, validate, convert and serve a Curf Ontology.
+ * Exit codes: 0 fine, 1 the ontology has errors (validate / check), 2 the command could not run.
+ */
+import { promises as fs, readFileSync } from "node:fs";
+import path from "node:path";
+import { parseArgs } from "node:util";
+import { parse as parseYaml } from "yaml";
+import { Ontology, fromOssie, toOssie, validateOntology, type DialectT, type Issue, type OntologyT } from "@curf/ontology";
+import { openDb, redact } from "./db/index.js";
+import { OntologyFileError, appendRelations, loadOntology, newManifest, toYaml, writeEntity, writeManifest, writeMetric, writeTable, MANIFEST_FILE } from "./files.js";
+import { draftOntology } from "./draft.js";
+import { checkOntology } from "./check.js";
+import { modelConfig, openAiCompatible } from "./model.js";
+import { buildTools, cachedLoader, serveStdio } from "./mcp.js";
+
+const VERSION = (JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }).version;
+
+const HELP = `curf-ontology ${VERSION}: what your data means, checked against the data.
+
+Usage
+  curf-ontology init [dir]       --name <name> [--languages en,th] [--dialect postgres|sqlite|…]
+  curf-ontology draft [dir]      --db <url> --model <name> [options]   draft from a database
+  curf-ontology check [dir]      --db <url> [--strict] [--update-evidence]   prove it against the data
+  curf-ontology validate [dir]   offline checks: references, read-only SQL, languages
+  curf-ontology export [dir]     --format json|ossie [--out file] [--lang en]
+  curf-ontology import <file> [dir]   --format json|ossie [--dialect postgres]   files that exist are kept
+  curf-ontology mcp [dir]        [--db <url>] [--include-drafts]   serve it to agents over MCP (stdio)
+
+[dir] is the ontology folder (default: ./ontology).
+--db takes postgres://… or a SQLite file; CURF_ONTOLOGY_DB works too, and keeps a password out of your shell history.
+Connect as a database user that can only read. Every query is also checked and run read-only.
+
+draft options
+  --model <name>         or CURF_ONTOLOGY_MODEL. Any OpenAI-compatible host:
+  --base-url <url>       or CURF_ONTOLOGY_BASE_URL (default https://api.openai.com/v1); key in CURF_ONTOLOGY_API_KEY
+  --no-thinking          ask a thinking model (Qwen on vLLM…) to answer without thinking first
+  --languages en,th      languages to write every text in (default: the manifest's, else en)
+  --tables a,b*          only these tables (* matches anything); --exclude tmp_*,*_bak
+  --schema s1,s2         Postgres schemas to read (default: all but the system ones)
+  --samples <n>          most common values shown per low-cardinality column (default 20; 0 sends no values)
+  --metrics <n>          metrics to propose (default 10; 0 for none)
+  --max-tables <n>       default 50     --concurrency <n>  default 3     --dry-run   write nothing
+What the model sees: table and column names, types, counts and, unless --samples 0, ranges and common values.
+Columns whose names suggest personal or secret data never have values sent.
+`;
+
+class UsageError extends Error {}
+
+const list = (s: unknown) => (typeof s === "string" && s.trim() ? s.split(",").map((x) => x.trim()).filter(Boolean) : undefined);
+const int = (s: unknown, d: number) => {
+  if (s === undefined) return d;
+  const n = Number(s);
+  if (!Number.isInteger(n) || n < 0) throw new UsageError(`expected a whole number, got "${s}"`);
+  return n;
+};
+const out = (s: string) => process.stdout.write(s + "\n");
+const err = (s: string) => process.stderr.write(s + "\n");
+
+function printIssues(issues: Issue[]) {
+  for (const i of issues) out(`${i.level === "error" ? "✗ error  " : "! warning"}  ${i.path}  ${i.message}  [${i.code}]`);
+}
+
+function dbTarget(v: unknown): string {
+  const t = (typeof v === "string" && v) || process.env.CURF_ONTOLOGY_DB;
+  if (!t) throw new UsageError("say which database: --db <url> or CURF_ONTOLOGY_DB");
+  return t;
+}
+
+async function main(argv: string[]): Promise<number> {
+  const [cmd, ...rest] = argv;
+  if (!cmd || cmd === "help" || cmd === "--help" || cmd === "-h") {
+    out(HELP);
+    return 0;
+  }
+  if (cmd === "--version" || cmd === "-v" || cmd === "version") {
+    out(VERSION);
+    return 0;
+  }
+
+  switch (cmd) {
+    case "init": {
+      const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { name: { type: "string" }, languages: { type: "string" }, dialect: { type: "string" } } });
+      const dir = positionals[0] ?? "ontology";
+      const name = values.name ?? path.basename(path.resolve(dir, "..")) ?? "ontology";
+      const r = await writeManifest(dir, newManifest(name, list(values.languages) ?? ["en"], (values.dialect ?? "other") as DialectT));
+      out(r === "written" ? `Created ${path.join(dir, MANIFEST_FILE)}.` : `${path.join(dir, MANIFEST_FILE)} already exists; left as it is.`);
+      return 0;
+    }
+
+    case "validate": {
+      const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { json: { type: "boolean" } } });
+      const { ontology } = await loadOntology(positionals[0] ?? "ontology");
+      const issues = validateOntology(ontology);
+      if (values.json) out(JSON.stringify({ issues }, null, 2));
+      else {
+        printIssues(issues);
+        out(`${ontology.tables.length} tables, ${ontology.entities.length} entities, ${ontology.relations.length} relations, ${ontology.metrics.length} metrics: ${issues.filter((i) => i.level === "error").length} errors, ${issues.filter((i) => i.level === "warning").length} warnings.`);
+      }
+      return issues.some((i) => i.level === "error") ? 1 : 0;
+    }
+
+    case "check": {
+      const { values, positionals } = parseArgs({
+        args: rest,
+        allowPositionals: true,
+        options: { db: { type: "string" }, strict: { type: "boolean" }, "update-evidence": { type: "boolean" }, json: { type: "boolean" }, schema: { type: "string" }, timeout: { type: "string" } },
+      });
+      const dir = positionals[0] ?? "ontology";
+      const { ontology, located } = await loadOntology(dir);
+      const target = dbTarget(values.db);
+      const db = await openDb(target, { timeoutMs: int(values.timeout, 30) * 1000, ...(list(values.schema) ? { schemas: list(values.schema)! } : {}) });
+      try {
+        const r = await checkOntology(db, ontology, { strict: !!values.strict, updateEvidence: !!values["update-evidence"], dir, located });
+        if (values.json) out(JSON.stringify(r, null, 2));
+        else {
+          out(`Checking ${dir} against ${db.label}`);
+          for (const p of r.passed) out(`✓ ${p.path}  ${p.detail}`);
+          printIssues(r.issues);
+          out(`${r.counts.passed} passed, ${r.counts.errors} errors, ${r.counts.warnings} warnings.`);
+        }
+        return r.counts.errors ? 1 : 0;
+      } finally {
+        await db.close();
+      }
+    }
+
+    case "draft": {
+      const { values, positionals } = parseArgs({
+        args: rest,
+        allowPositionals: true,
+        options: {
+          db: { type: "string" },
+          model: { type: "string" },
+          "base-url": { type: "string" },
+          "no-thinking": { type: "boolean" },
+          languages: { type: "string" },
+          tables: { type: "string" },
+          exclude: { type: "string" },
+          schema: { type: "string" },
+          samples: { type: "string" },
+          metrics: { type: "string" },
+          "max-tables": { type: "string" },
+          concurrency: { type: "string" },
+          "max-tokens": { type: "string" },
+          timeout: { type: "string" },
+          "dry-run": { type: "boolean" },
+          json: { type: "boolean" },
+          name: { type: "string" },
+        },
+      });
+      const dir = positionals[0] ?? "ontology";
+      const cfg = modelConfig({
+        ...(values["base-url"] ? { baseUrl: values["base-url"] } : {}),
+        ...(values.model ? { model: values.model } : {}),
+        ...(values["no-thinking"] ? { noThinking: true } : {}),
+        ...(values["max-tokens"] ? { maxTokens: int(values["max-tokens"], 8000) } : {}),
+      });
+      const target = dbTarget(values.db);
+      const db = await openDb(target, { timeoutMs: int(values.timeout, 60) * 1000, ...(list(values.schema) ? { schemas: list(values.schema)! } : {}) });
+      try {
+        let existing: OntologyT;
+        const manifestPath = path.join(dir, MANIFEST_FILE);
+        const hasManifest = await fs.access(manifestPath).then(() => true, () => false);
+        if (hasManifest) existing = (await loadOntology(dir)).ontology;
+        else {
+          const m = newManifest(values.name ?? path.basename(path.resolve(dir, "..")), list(values.languages) ?? ["en"], db.dialect);
+          if (!values["dry-run"]) await writeManifest(dir, m);
+          existing = Ontology.parse({ ...m });
+        }
+        const languages = list(values.languages) ?? existing.languages;
+        const { generate, usage } = openAiCompatible(cfg);
+        const log = (s: string) => err(s);
+        log(`Drafting from ${redact(db.label)} with ${cfg.model} at ${new URL(cfg.baseUrl).host}, in ${languages.join(", ")}${values["dry-run"] ? " (dry run: nothing is written)" : ""}.`);
+        const report = await draftOntology(db, generate, existing, {
+          dir,
+          languages,
+          ...(list(values.tables) ? { tables: list(values.tables)! } : {}),
+          ...(list(values.exclude) ? { exclude: list(values.exclude)! } : {}),
+          maxTables: int(values["max-tables"], 50),
+          samples: int(values.samples, 20),
+          maxMetrics: int(values.metrics, 10),
+          concurrency: Math.max(1, int(values.concurrency, 3)),
+          dryRun: !!values["dry-run"],
+          log,
+        });
+        if (values.json) out(JSON.stringify({ ...report, usage }, null, 2));
+        else {
+          out(`Tables: ${report.tables.drafted.length} described${report.tables.skippedExisting.length ? `, ${report.tables.skippedExisting.length} already in the ontology` : ""}.`);
+          for (const f of report.tables.failed) out(`  ✗ ${f.item}: ${f.reason}`);
+          out(`Entities: ${report.entities.kept.length} kept, ${report.entities.dropped.length} dropped.`);
+          for (const d of report.entities.dropped) out(`  ✗ ${d.item}: ${d.reason}`);
+          out(`Relations: ${report.relations.kept.length} kept, ${report.relations.dropped.length} dropped.`);
+          for (const k of report.relations.kept) out(`  ✓ ${k}`);
+          for (const d of report.relations.dropped) out(`  ✗ ${d.item}: ${d.reason}`);
+          out(`Metrics: ${report.metrics.kept.length} kept, ${report.metrics.dropped.length} dropped.`);
+          for (const k of report.metrics.kept) out(`  ✓ ${k.id} = ${k.value}`);
+          for (const d of report.metrics.dropped) out(`  ✗ ${d.item}: ${d.reason}`);
+          for (const f of report.families) out(`Family ${f.id}: ${f.members.join(", ")}`);
+          out(`Model: ${usage.calls} calls, ${usage.inputTokens} input and ${usage.outputTokens} output tokens.`);
+          if (!values["dry-run"]) {
+            out(`Wrote ${report.written.tables} tables, ${report.written.entities} entities, ${report.written.relations} relations and ${report.written.metrics} metrics to ${dir}, all as drafts.`);
+            out("Review them, set status: published on what you vouch for, and run `curf-ontology check` in CI.");
+          }
+        }
+        // Every table the model was asked about failed: the run did not do its job, whatever else it found.
+        return report.tables.failed.length > 0 && report.tables.drafted.length === 0 ? 1 : 0;
+      } finally {
+        await db.close();
+      }
+    }
+
+    case "export": {
+      const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { format: { type: "string" }, out: { type: "string" }, lang: { type: "string" } } });
+      const { ontology } = await loadOntology(positionals[0] ?? "ontology");
+      const format = values.format ?? "json";
+      let body: string;
+      if (format === "json") body = JSON.stringify(ontology, null, 2) + "\n";
+      else if (format === "ossie") body = toYaml(toOssie(ontology, values.lang ? { lang: values.lang } : {}));
+      else throw new UsageError(`unknown format "${format}": use json or ossie`);
+      if (values.out) {
+        await fs.writeFile(values.out, body, "utf8");
+        err(`Wrote ${values.out}.`);
+      } else process.stdout.write(body);
+      return 0;
+    }
+
+    case "import": {
+      const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { format: { type: "string" }, dialect: { type: "string" } } });
+      const file = positionals[0];
+      if (!file) throw new UsageError("say which file to import");
+      const format = values.format ?? (/\.json$/i.test(file) ? "json" : "ossie");
+      if (format !== "ossie" && format !== "json") throw new UsageError(`unknown format "${format}": use json (as export writes it) or ossie`);
+      const dir = positionals[1] ?? "ontology";
+      const body = await fs.readFile(file, "utf8");
+      let r: { ontology: OntologyT; warnings: string[]; exact: boolean };
+      if (format === "json") {
+        const parsed = Ontology.safeParse(JSON.parse(body));
+        if (!parsed.success) throw new UsageError(`${file} is not a curf-ontology/1 document: ${parsed.error.issues.slice(0, 5).map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}`);
+        r = { ontology: parsed.data, warnings: [], exact: true };
+      } else r = fromOssie(parseYaml(body, { maxAliasCount: 100 }), values.dialect ? { dialect: values.dialect as DialectT } : {});
+      for (const w of r.warnings) err(`! ${w}`);
+      const o = r.ontology;
+      const { tables: _t, entities: _e, relations: _r, metrics: _m, ...manifest } = o;
+      await writeManifest(dir, manifest);
+      let n = 0;
+      for (const t of o.tables) if ((await writeTable(dir, t)) === "written") n++;
+      for (const e of o.entities) if ((await writeEntity(dir, e)) === "written") n++;
+      for (const m of o.metrics) if ((await writeMetric(dir, m)) === "written") n++;
+      n += await appendRelations(dir, o.relations);
+      out(`${r.exact ? "Restored" : "Imported"} ${n} objects into ${dir}${r.exact ? "" : " as drafts"}; files that already existed were left as they are.${r.exact ? "" : " Run `curf-ontology check` to see which hold on your data."}`);
+      return 0;
+    }
+
+    case "mcp": {
+      const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { db: { type: "string" }, "include-drafts": { type: "boolean" }, schema: { type: "string" } } });
+      const dir = positionals[0] ?? "ontology";
+      await loadOntology(dir);
+      const target = (values.db as string | undefined) ?? process.env.CURF_ONTOLOGY_DB;
+      const db = target ? await openDb(target, { ...(list(values.schema) ? { schemas: list(values.schema)! } : {}) }) : undefined;
+      await serveStdio(buildTools(cachedLoader(dir), { includeDrafts: !!values["include-drafts"], ...(db ? { db } : {}) }), VERSION);
+      err(`curf-ontology MCP server on stdio, serving ${dir}${db ? ` with ${db.label}` : ""}${values["include-drafts"] ? " (drafts included)" : ""}.`);
+      return -1;
+    }
+
+    default:
+      throw new UsageError(`unknown command "${cmd}"; run curf-ontology help`);
+  }
+}
+
+main(process.argv.slice(2)).then(
+  (code) => {
+    if (code >= 0) process.exitCode = code;
+  },
+  (e) => {
+    if (e instanceof OntologyFileError) {
+      for (const p of e.problems) err(`✗ ${p.file}: ${p.message}`);
+      process.exitCode = 1;
+    } else if (e instanceof UsageError || (e as { code?: string })?.code === "ERR_PARSE_ARGS_UNKNOWN_OPTION") {
+      err(`curf-ontology: ${e.message}`);
+      process.exitCode = 2;
+    } else {
+      err(`curf-ontology: ${e instanceof Error ? e.message : String(e)}`);
+      process.exitCode = 2;
+    }
+  },
+);

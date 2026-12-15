@@ -1,0 +1,166 @@
+{
+  "$id": "https://raw.githubusercontent.com/CurfAI/CurfOntology/main/spec/schema/entity.json",
+  "title": "curf-ontology/1 entity",
+  "description": "entities/<id>.yaml: a business object, the table that holds it and its key",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,63}$"
+    },
+    "label": {
+      "$ref": "#/$defs/Text"
+    },
+    "description": {
+      "$ref": "#/$defs/Text"
+    },
+    "aliases": {
+      "$ref": "#/$defs/Aliases"
+    },
+    "table": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "key": {
+      "minItems": 1,
+      "maxItems": 8,
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      }
+    },
+    "labelColumn": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "evidence": {
+      "type": "object",
+      "properties": {
+        "checkedAt": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "rows": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "distinct": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "nulls": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "checkedAt",
+        "rows",
+        "distinct",
+        "nulls"
+      ],
+      "additionalProperties": false
+    },
+    "status": {
+      "default": "draft",
+      "type": "string",
+      "enum": [
+        "draft",
+        "published",
+        "deprecated"
+      ]
+    },
+    "source": {
+      "default": "defined",
+      "type": "string",
+      "enum": [
+        "defined",
+        "suggested",
+        "imported"
+      ]
+    },
+    "version": {
+      "default": 1,
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "extensions": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_.-]{0,63}$"
+      },
+      "additionalProperties": {}
+    }
+  },
+  "required": [
+    "id",
+    "label",
+    "table",
+    "key"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "Text": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
+          },
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          }
+        }
+      ],
+      "description": "Text in one language, or a map of language tag to text: { en: Budget, th: งบประมาณ }"
+    },
+    "Aliases": {
+      "anyOf": [
+        {
+          "maxItems": 60,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        {
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
+          },
+          "additionalProperties": {
+            "maxItems": 60,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          }
+        }
+      ],
+      "description": "Other names people use: a list, or a map of language tag to a list"
+    }
+  }
+}

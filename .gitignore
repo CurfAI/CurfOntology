@@ -1,0 +1,11 @@
+node_modules/
+dist/
+*.tsbuildinfo
+coverage/
+.env
+.env.*
+!.env.example
+# the example database is rebuilt by `npm run example`
+examples/**/*.db
+examples/**/*.db-journal
+.DS_Store

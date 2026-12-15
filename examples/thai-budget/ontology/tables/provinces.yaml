@@ -1,0 +1,36 @@
+name: provinces
+description:
+  en: Thai provinces where agencies are located.
+  th: จังหวัดที่ตั้งของหน่วยงาน
+grain:
+  en: one province
+  th: หนึ่งจังหวัด
+columns:
+  - name: province_code
+    type: text
+    meaning:
+      en: Two-digit province code of the Department of Provincial Administration.
+      th: รหัสจังหวัดสองหลักของกรมการปกครอง
+  - name: name_th
+    type: text
+    meaning:
+      en: Province name in Thai.
+      th: ชื่อจังหวัดภาษาไทย
+  - name: name_en
+    type: text
+    meaning:
+      en: Province name in English.
+      th: ชื่อจังหวัดภาษาอังกฤษ
+  - name: region
+    type: text
+    meaning:
+      en: Region of the country.
+      th: ภาคของประเทศ
+    values:
+      C: { en: Central, th: ภาคกลาง }
+      N: { en: North, th: ภาคเหนือ }
+      NE: { en: Northeast, th: ภาคตะวันออกเฉียงเหนือ }
+      E: { en: East, th: ภาคตะวันออก }
+      W: { en: West, th: ภาคตะวันตก }
+      S: { en: South, th: ภาคใต้ }
+status: published

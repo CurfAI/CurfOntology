@@ -1,0 +1,15 @@
+id: total_approved
+label: { en: Total approved, th: วงเงินที่อนุมัติรวม }
+definition:
+  en: Sum of the amounts approved for fiscal year 2569 requests; pending requests count as nothing yet.
+  th: ผลรวมวงเงินที่อนุมัติ ปีงบประมาณ 2569 คำขอที่ยังพิจารณาไม่นับ
+aliases:
+  en: [approved budget, allocation, amount approved]
+  th: [งบที่อนุมัติ, วงเงินจัดสรร, งบจัดสรร]
+unit: currency
+currency: THB
+sql: SELECT SUM(approved_thb) AS value FROM budget_requests
+tables: [budget_requests]
+scope: { en: FY2569, th: ปีงบประมาณ 2569 }
+direction: higher
+status: published

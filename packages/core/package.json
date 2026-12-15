@@ -1,0 +1,32 @@
+{
+  "name": "@curf/ontology",
+  "version": "0.1.0",
+  "description": "The Curf Ontology format (curf-ontology/1) and its rules: schema, validation, read-only SQL guard, evidence checks, table families, question coverage and Apache Ossie conversion. Pure: no database, no model, no file system.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/CurfAI/CurfOntology.git",
+    "directory": "packages/core"
+  },
+  "keywords": ["ontology", "semantic-layer", "metrics", "text-to-sql", "data-catalog", "ossie", "thai"],
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}

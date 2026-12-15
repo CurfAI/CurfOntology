@@ -1,0 +1,74 @@
+name: budget_requests_fy2568
+description:
+  en: Budget requests for fiscal year 2568, with what the Budget Bureau approved.
+  th: คำของบประมาณ ปีงบประมาณ 2568 และวงเงินที่สำนักงบประมาณอนุมัติ
+grain:
+  en: one budget request (one project of one agency) in fiscal year 2568
+  th: คำขอหนึ่งรายการ (หนึ่งโครงการของหนึ่งหน่วยงาน) ในปีงบประมาณ 2568
+family:
+  id: budget_requests
+  period: FY2568
+columns:
+  - name: request_id
+    type: text
+    meaning:
+      en: Identifier of the request.
+      th: เลขที่คำขอ
+  - name: fiscal_year
+    type: integer
+    meaning:
+      en: Thai fiscal year (Buddhist Era) the request is for; the year runs October to September.
+      th: ปีงบประมาณ (พ.ศ.) ที่ขอ เริ่มตุลาคมถึงกันยายน
+    time: true
+  - name: agency_code
+    type: text
+    meaning:
+      en: The agency that submitted the request.
+      th: หน่วยงานที่ยื่นคำขอ
+  - name: project_name
+    type: text
+    meaning:
+      en: Name of the project, in Thai.
+      th: ชื่อโครงการ
+  - name: budget_class
+    type: text
+    meaning:
+      en: Expenditure class of the request.
+      th: งบรายจ่ายของคำขอ
+    values:
+      PER: { en: Personnel, th: งบบุคลากร }
+      OPS: { en: Operations, th: งบดำเนินงาน }
+      INV: { en: Investment, th: งบลงทุน }
+      SUB: { en: Subsidies, th: งบเงินอุดหนุน }
+      OTH: { en: Other expenditure, th: งบรายจ่ายอื่น }
+  - name: requested_thb
+    type: number
+    meaning:
+      en: Amount the agency asked for.
+      th: วงเงินที่ขอ
+    unit: THB
+    format: currency
+  - name: approved_thb
+    type: number
+    meaning:
+      en: Amount approved; 0 when rejected, empty while still pending.
+      th: วงเงินที่ได้รับอนุมัติ เป็น 0 เมื่อไม่อนุมัติ และว่างเมื่อยังพิจารณาอยู่
+    unit: THB
+    format: currency
+  - name: status
+    type: text
+    meaning:
+      en: Where the request stands in review.
+      th: สถานะการพิจารณา
+    values:
+      approved: { en: Approved in full, th: อนุมัติเต็มจำนวน }
+      cut: { en: Approved with a cut, th: อนุมัติแบบปรับลด }
+      rejected: { en: Rejected, th: ไม่อนุมัติ }
+      pending: { en: Still under review, th: อยู่ระหว่างพิจารณา }
+  - name: submitted_on
+    type: text
+    meaning:
+      en: Date the request was submitted (YYYY-MM-DD, Gregorian).
+      th: วันที่ยื่นคำขอ (ปี ค.ศ.)
+    time: true
+status: published

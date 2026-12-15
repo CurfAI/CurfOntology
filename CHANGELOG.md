@@ -1,0 +1,13 @@
+# Changelog
+
+## 0.1.0 (unreleased)
+
+First release.
+
+- The `curf-ontology/1` format: manifest, tables, entities, relations, metrics, multilingual text, evidence,
+  families. JSON Schemas in `spec/schema`.
+- `@curf/ontology`: schemas, validation, read-only SQL guard, probe queries and verdicts, table families, question
+  coverage, join paths, a join fan-out rule for metric queries, Apache Ossie export and import.
+- `@curf/ontology-cli`: `init`, `draft` (any OpenAI-compatible model, every proposal checked on the data), `check`,
+  `validate`, `export` and `import` (JSON or Ossie), and an MCP server over stdio. PostgreSQL and SQLite.
+- A fictional Thai government budget example with a reviewed English and Thai ontology.

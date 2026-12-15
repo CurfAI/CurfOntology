@@ -1,0 +1,17 @@
+id: disbursement_rate
+label: { en: Disbursement rate, th: อัตราการเบิกจ่าย }
+definition:
+  en: Amount paid out so far as a share of the amount approved for fiscal year 2569.
+  th: สัดส่วนเงินที่เบิกจ่ายแล้วต่อวงเงินที่อนุมัติ ปีงบประมาณ 2569
+aliases:
+  en: [spending rate, paid out share, budget execution]
+  th: [ผลการเบิกจ่าย, ร้อยละการเบิกจ่าย]
+unit: percent
+sql: >-
+  SELECT (SELECT SUM(amount_thb) FROM disbursements) * 1.0
+  / NULLIF((SELECT SUM(approved_thb) FROM budget_requests), 0) AS value
+tables: [disbursements, budget_requests]
+scope: { en: FY2569 to date, th: ปีงบประมาณ 2569 ถึงปัจจุบัน }
+target: 0.65
+direction: higher
+status: published

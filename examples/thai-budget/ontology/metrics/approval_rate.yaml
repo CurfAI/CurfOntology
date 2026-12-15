@@ -1,0 +1,18 @@
+id: approval_rate
+label: { en: Approval rate, th: อัตราการอนุมัติ }
+definition:
+  en: Share of the requested amount that was approved, over requests already decided (pending ones left out).
+  th: สัดส่วนวงเงินที่อนุมัติต่อวงเงินที่ขอ เฉพาะคำขอที่พิจารณาแล้ว
+aliases:
+  en: [approved share, approval ratio]
+  th: [สัดส่วนที่อนุมัติ, อัตราอนุมัติ]
+excludes:
+  en: [request count, number approved]
+  th: [จำนวนคำขอ]
+unit: percent
+sql: >-
+  SELECT SUM(approved_thb) * 1.0 / NULLIF(SUM(requested_thb), 0) AS value
+  FROM budget_requests WHERE status <> 'pending'
+tables: [budget_requests]
+scope: { en: "FY2569, decided requests", th: ปีงบประมาณ 2569 คำขอที่พิจารณาแล้ว }
+status: published

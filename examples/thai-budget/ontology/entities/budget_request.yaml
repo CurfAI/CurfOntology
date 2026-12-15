@@ -1,0 +1,12 @@
+id: budget_request
+label: { en: Budget request, th: คำของบประมาณ }
+description:
+  en: One project an agency asks the Budget Bureau to fund in fiscal year 2569.
+  th: โครงการหนึ่งรายการที่หน่วยงานขอรับงบประมาณ ปีงบประมาณ 2569
+aliases:
+  en: [request, project, budget proposal]
+  th: [คำขอ, โครงการ]
+table: budget_requests
+key: [request_id]
+labelColumn: project_name
+status: published

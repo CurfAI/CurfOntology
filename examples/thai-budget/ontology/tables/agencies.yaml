@@ -1,0 +1,34 @@
+name: agencies
+description:
+  en: Government agencies that submit budget requests.
+  th: หน่วยรับงบประมาณที่ยื่นคำของบประมาณ
+grain:
+  en: one agency
+  th: หนึ่งหน่วยงาน
+columns:
+  - name: agency_code
+    type: text
+    meaning:
+      en: Code that identifies the agency.
+      th: รหัสหน่วยงาน
+  - name: name_th
+    type: text
+    meaning:
+      en: Agency name in Thai.
+      th: ชื่อหน่วยงานภาษาไทย
+  - name: name_en
+    type: text
+    meaning:
+      en: Agency name in English.
+      th: ชื่อหน่วยงานภาษาอังกฤษ
+  - name: ministry_en
+    type: text
+    meaning:
+      en: The ministry the agency belongs to, in English.
+      th: กระทรวงต้นสังกัด (ภาษาอังกฤษ)
+  - name: province_code
+    type: text
+    meaning:
+      en: Province where the agency is located.
+      th: จังหวัดที่ตั้งหน่วยงาน
+status: published

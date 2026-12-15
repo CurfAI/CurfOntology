@@ -1,0 +1,12 @@
+id: agency
+label: { en: Agency, th: หน่วยงาน }
+description:
+  en: A government agency that asks for and spends budget.
+  th: หน่วยรับงบประมาณที่ขอและใช้จ่ายงบประมาณ
+aliases:
+  en: [department, office, budget unit]
+  th: [หน่วยรับงบประมาณ, ส่วนราชการ, กรม]
+table: agencies
+key: [agency_code]
+labelColumn: name_en
+status: published

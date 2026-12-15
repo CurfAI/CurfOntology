@@ -1,0 +1,14 @@
+id: total_requested
+label: { en: Total requested, th: วงเงินที่ขอรวม }
+definition:
+  en: Sum of the amounts all agencies asked for in fiscal year 2569.
+  th: ผลรวมวงเงินที่ทุกหน่วยงานขอ ปีงบประมาณ 2569
+aliases:
+  en: [budget requested, amount requested, total ask]
+  th: [วงเงินขอ, งบที่ขอ, ยอดคำขอ]
+unit: currency
+currency: THB
+sql: SELECT SUM(requested_thb) AS value FROM budget_requests
+tables: [budget_requests]
+scope: { en: "FY2569, all requests", th: ปีงบประมาณ 2569 ทุกคำขอ }
+status: published

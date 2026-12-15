@@ -1,0 +1,30 @@
+{
+  "name": "curf-ontology-repo",
+  "private": true,
+  "description": "Curf Ontology: an open format and tools for describing what your data means, checked against the data itself.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "workspaces": [
+    "packages/core",
+    "packages/cli"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -b packages/core packages/cli",
+    "clean": "tsc -b --clean packages/core packages/cli",
+    "test": "vitest run",
+    "typecheck": "tsc -b packages/core packages/cli --noEmit false",
+    "schema": "node scripts/write-json-schema.mjs",
+    "example": "node examples/thai-budget/make-db.mjs",
+    "ci": "npm run build && npm run schema -- --check && npm run example && npm test && node packages/cli/dist/index.js validate examples/thai-budget/ontology && node packages/cli/dist/index.js check examples/thai-budget/ontology --db examples/thai-budget/budget.db"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/node": "^20.19.0",
+    "@types/pg": "^8.15.0",
+    "typescript": "~5.9.3",
+    "vitest": "^2.1.9"
+  }
+}

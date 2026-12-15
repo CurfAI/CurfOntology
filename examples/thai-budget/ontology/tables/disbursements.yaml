@@ -1,0 +1,32 @@
+name: disbursements
+description:
+  en: Payments made against approved fiscal year 2569 requests, month by month.
+  th: การเบิกจ่ายงบประมาณตามคำขอที่ได้รับอนุมัติ ปีงบประมาณ 2569 รายเดือน
+grain:
+  en: one payment against one request in one month
+  th: การเบิกจ่ายหนึ่งครั้งของคำขอหนึ่งรายการในหนึ่งเดือน
+columns:
+  - name: disbursement_id
+    type: integer
+    meaning:
+      en: Identifier of the payment.
+      th: เลขที่รายการเบิกจ่าย
+  - name: request_id
+    type: text
+    meaning:
+      en: The budget request the payment is made against.
+      th: คำของบประมาณที่เบิกจ่าย
+  - name: fiscal_month
+    type: text
+    meaning:
+      en: Calendar month of the payment (YYYY-MM); fiscal year 2569 starts in 2025-10.
+      th: เดือนที่เบิกจ่าย (ปี ค.ศ.-เดือน) ปีงบประมาณ 2569 เริ่ม 2025-10
+    time: true
+  - name: amount_thb
+    type: number
+    meaning:
+      en: Amount paid.
+      th: จำนวนเงินที่เบิกจ่าย
+    unit: THB
+    format: currency
+status: published
