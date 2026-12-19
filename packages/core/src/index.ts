@@ -6,6 +6,7 @@ export * from "./schema.js";
 export * from "./text.js";
 export * from "./sqlGuard.js";
 export * from "./probes.js";
+export * from "./closeValues.js";
 export * from "./evidence.js";
 export * from "./families.js";
 export * from "./coverage.js";

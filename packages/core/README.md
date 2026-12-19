@@ -18,6 +18,7 @@ import { parseOntology, validateOntology, assertReadOnlySql, coverage, findJoinP
 | `findFamilies(tables)` | Tables of one shape that differ by period (`x`, `x_fy2568`). |
 | `coverage(question, o)` | Which metrics, entities, tables, columns and codes a question names, in any language (Thai included). |
 | `findJoinPath(o, a, b)`, `joinClause` | The shortest chain of described joins between two tables. |
+| `textFilters(sql)`, `closeValues(wanted, stored)`, `similarity(a, b)` | Why a query returned nothing: the text filters in a SELECT, and the stored values nearest to what was asked (character bigrams, so Thai and Chinese work). |
 | `toOssie(o)`, `fromOssie(doc)` | Apache Ossie interchange; lossless between Curf tools. |
 
 See [SPEC.md](https://github.com/CurfAI/CurfOntology/blob/main/SPEC.md) for the format. Apache-2.0.
