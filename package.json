@@ -12,8 +12,8 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "tsc -b packages/core packages/cli",
-    "clean": "tsc -b --clean packages/core packages/cli",
+    "build": "tsc -b packages/core packages/cli && npm run build:cjs -w @curf/ontology",
+    "clean": "tsc -b --clean packages/core packages/cli && node -e \"require('fs').rmSync('packages/core/dist/cjs',{recursive:true,force:true})\"",
     "test": "vitest run",
     "typecheck": "tsc -b packages/core packages/cli --noEmit false",
     "schema": "node scripts/write-json-schema.mjs",
