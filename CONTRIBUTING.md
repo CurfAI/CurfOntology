@@ -41,6 +41,11 @@ CURF_ONTOLOGY_TEST_PG=postgres://postgres:test@127.0.0.1:5448/ontology_test npm 
   dialect in `packages/core/src/probes.ts` and a test against a real instance.
 - **Tests** live in `packages/*/test`. A bug fix comes with the test that would have caught it.
 - **Example data stays fictional.** No real organisation, person or figure.
+- **The core stays pure and ships twice.** `@curf/ontology` takes no database, file system or model, and builds as ESM
+  and CommonJS (`npm run build` writes both; a test checks the two export the same names). [Curf](https://github.com/CurfAI),
+  the product from the same team, depends on this package from npm and keeps no copy, so a rule changed here is the
+  rule it runs after the next release. A change to the format or to a rule's meaning gets a version bump and a
+  line in `CHANGELOG.md`.
 
 ## Pull requests
 
