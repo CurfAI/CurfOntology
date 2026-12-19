@@ -12,7 +12,7 @@
   },
   "type": "module",
   "bin": {
-    "curf-ontology": "./dist/index.js"
+    "curf-ontology": "dist/index.js"
   },
   "main": "./dist/lib.js",
   "types": "./dist/lib.d.ts",
